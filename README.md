@@ -1,6 +1,6 @@
 # Raise the BarGames
 
-A board-game practice lab with 16 interactive drills. Try a move, see the reply, then rewind to compare alternatives. The five games are Tic-Tac-Toe, Connect Four, Battleship, Reversi, and Nim.
+A board-game practice lab with 16 interactive drills. Try a move, see the reply, then rewind to compare alternatives. The five games are Tic-Tac-Toe, Connect Four, Battleship, Reversi, and Nim, plus a separate Monopoly tactics lab.
 
 [Play the live demo](https://vale-ntins-tag.github.io/raise-the-bargames/)
 
@@ -17,8 +17,9 @@ Start with **Connect Four → Why the middle?** Play column 4, then trace a winn
 | Battleship | Compare search patterns and use a placement heat map to hunt a hidden fleet. |
 | Reversi | Keep corners safe and pay attention to how many moves each player has. |
 | Nim | Use XOR to find a winning move and test it against an optimal opponent. |
+| Monopoly tactics | Compare trades and cash buffers, and count the odds of one dice roll. No full game simulation. |
 
-The game engines are in `engines.ts`, lesson positions and explanations in `content.ts`, and board and replay UI in `App.tsx`. This is a client-side React and TypeScript project. There is no backend.
+The game engines are in `engines.ts`, the move coach in `coach.ts`, and the lesson positions and tutorial content in `content.ts` and `tutorials.ts`. The board and replay UI is in `App.tsx`. This is a client-side React and TypeScript project. There is no backend.
 
 ## Play or build
 
@@ -26,4 +27,4 @@ The game engines are in `engines.ts`, lesson positions and explanations in `cont
 - To build from source, run `npm ci` and `npm run build` (Node.js 22 or later).
 - For GitHub Pages, choose a branch and the repository root as the publishing source. Routes use URL fragments, so individual games can be linked without server-side rewriting.
 
-There is no account, multiplayer, or cross-session progress. The Battleship heat map counts compatible placements; it is not an exact probability of a hit.
+There is no account, multiplayer, or cross-session progress. Hints explain the idea first and reveal the exact move or shot only on a second tap. The Connect Four coach separates immediate tactics from a four-move search estimate. Battleship uses individual ship placements; any percentage is conditional on a single-ship model, not a whole-fleet hit probability.

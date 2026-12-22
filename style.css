@@ -168,3 +168,42 @@
 @media(max-width:690px){.rt-glance{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:5px;padding:6px 8px;border:1px solid #45546b;background:#26344b;border-radius:7px;font-size:12px;font-weight:700;}.rt-glance.rt-good{background:#273b2d;border-color:#63956b;}.rt-glance.rt-bad{background:#422d37;border-color:#a76472;}.rt-glance span:last-child{font:650 9px ui-monospace,monospace;white-space:nowrap;color:#e2e8f0;}}
 .rt-nav-short{display:none;}
 @media(max-width:350px){.rt-nav-short{display:inline;}.rt-nav-long{display:none;}.rt-shell .rt-course-title h1{font-size:26px;}.rt-switch button{font-size:11px;padding:5px 6px;}.rt-logo{font-size:16px;}.rt-logo svg{width:27px;height:27px;}}
+
+/* The coach uses the board lab's existing cards and game accents. */
+.rt-monopoly{--rt-accent:#ffb7a4}
+.rt-course.rt-monopoly .rt-cover{background:#352737}
+.rt-intro{margin:0 0 13px;background:#202c40;border-color:#46556c}
+.rt-intro summary>span{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rt-intro summary small{color:var(--rt-accent);font:650 10px ui-monospace,monospace;letter-spacing:.07em}
+.rt-intro-content ol{padding:0;margin:9px 0 8px;list-style:none;counter-reset:rt-step;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rt-intro-content li{counter-increment:rt-step;position:relative;border-radius:8px;background:#182338;padding:9px 10px 9px 31px;color:#d5deed;font-size:13px;line-height:1.45}
+.rt-intro-content li::before{content:counter(rt-step);position:absolute;top:9px;left:10px;font:700 11px ui-monospace,monospace;color:var(--rt-accent);border:1px solid #536279;border-radius:50%;width:15px;height:15px;display:grid;place-items:center}
+.rt-intro-content li strong{display:block;color:#f4f6fa;margin-bottom:3px}
+.rt-intro-links{display:flex;gap:6px 14px;flex-wrap:wrap}
+.rt-intro-links a{min-height:32px;display:inline-flex;align-items:center}
+.rt-coach-card{margin-top:9px;padding:11px 12px;background:#202d3f;border-color:#52617a}
+.rt-coach-head{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+.rt-coach-head .rt-eyebrow{color:var(--rt-accent)}
+.rt-method{background:#151f31;border:1px solid #4a5971;color:#e0e8f4;font-size:11px;font-weight:700;line-height:1.2;padding:4px 7px;border-radius:5px}
+.rt-coach-card h2,.rt-tactics h2{font-size:17px;margin:6px 0 0;line-height:1.2;color:#f6f8ff}
+.rt-coach-stats{display:flex;flex-wrap:wrap;gap:4px 7px;margin:6px 0 1px;color:#d7e1ef;font:600 11px ui-monospace,monospace;line-height:1.4}
+.rt-coach-stats span{padding:2px 7px;border:1px solid #536178;border-radius:5px}
+.rt-coach-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.rt-coach-card .rt-coach-actions .rt-btn{width:auto;min-height:44px;gap:12px}
+.rt-coach-response .rt-revealed,.rt-tactics .rt-revealed{border-left:3px solid var(--rt-accent);background:#182437;border-radius:0 5px 5px 0;padding:8px 10px;margin-top:8px;font-size:13px;line-height:1.5}
+.rt-pile-actions .rt-hot{border-color:var(--rt-accent);background:var(--rt-accent);color:#151927;outline:2px solid #141b28;outline-offset:-4px}
+.rt-monopoly-nav{margin-top:11px}.rt-tactics p{font-size:14px;line-height:1.55;color:#d5deed}
+.rt-tactic-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.rt-tactic-picks .rt-btn{min-height:44px;white-space:normal;text-align:left}
+.rt-tactic-picks .rt-btn[aria-pressed=true]{background:#3c3347;border-color:var(--rt-accent);color:#fff}
+.rt-rolls{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));text-align:center;gap:3px;margin:10px 0 2px}
+.rt-rolls span{white-space:nowrap;font:600 11px ui-monospace,monospace;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:end;color:#ece0e7;min-height:47px}
+.rt-rolls i{display:block;width:65%;max-width:20px;background:var(--rt-accent);border-radius:3px 3px 0 0;opacity:.72}
+@media(max-width:690px){.rt-intro-content ol{grid-template-columns:minmax(0,1fr)}.rt-coach-card{padding:9px 10px;margin-top:6px}.rt-coach-actions{margin-top:7px}}
+@media(max-width:350px){.rt-monopoly-nav{grid-template-columns:minmax(0,1fr)}}
+.rt-shell .rt-coach-head .rt-eyebrow{color:var(--rt-accent)}
+.rt-shell .rt-coach-card h2,.rt-shell .rt-tactics h2{margin-top:6px}
+.rt-shell .rt-tactics p{margin-top:7px}
+.rt-recent{display:none}
+@media(max-width:690px){.rt-shell .rt-recent{display:block;border-left:2px solid var(--rt-accent);padding:4px 7px;margin:6px 0;color:#d5deed;background:#1a2638;font-size:12px;line-height:1.4}}
+@media(max-width:690px){.rt-shell .rt-desktop-log,.rt-shell .rt-recent:empty{display:none}}

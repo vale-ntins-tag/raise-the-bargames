@@ -55,3 +55,16 @@ export function heat(m:Marks,sizes:number[]){const hits=m.flatMap((x,i)=>x===2?[
  return total;
 }
 export function sea(i:number){return `${'ABCDEFGHIJ'[Math.floor(i/10)]}${i%10+1}`;}
+
+// Single-ship placement enumeration. Duplicate lengths contribute once per remaining ship to the score.
+export function placementModel(m:Marks,sizes:number[],focus?:number){
+ const scores=Array(100).fill(0) as number[];
+ const examples:{length:number;coords:number[]}[]=[];
+ for(const length of sizes) for(const coords of allShips(length)){
+  if(coords.some(i=>m[i]===1||m[i]===3)||!coords.some(i=>m[i]===0)||(focus!==undefined&&!coords.includes(focus)))continue;
+  const touches=coords.filter(i=>m[i]===2).length;
+  for(const i of coords)if(m[i]===0)scores[i]+=focus===undefined?1:touches*touches;
+  examples.push({length,coords});
+ }
+ return {scores,examples,total:examples.length};
+}
