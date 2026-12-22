@@ -25,6 +25,12 @@ The game engines are in `engines.ts`, the move coach in `coach.ts`, and the less
 
 - The standalone build is `index.html`. Open it in a browser to play offline, or serve the repository root from any static host.
 - To build from source, run `npm ci` and `npm run build` (Node.js 22 or later).
+- Run `node ratings.test.mjs` to check ratings against the game engines.
 - For GitHub Pages, choose a branch and the repository root as the publishing source. Routes use URL fragments, so individual games can be linked without server-side rewriting.
 
 There is no account, multiplayer, or cross-session progress. Hints explain the idea first and reveal the exact move or shot only on a second tap. The Connect Four coach separates immediate tactics from a four-move search estimate. Battleship uses individual ship placements; any percentage is conditional on a single-ship model, not a whole-fleet hit probability.
+## Move ratings
+
+Every played move, shot, and Monopoly choice gets a rating with a short reason below the board. The scale is **Best → Excellent → Good → Inaccuracy → Mistake → Blunder**. Tied best choices get the same rating. A move can rate Best when all legal choices lead to the same unavoidable outcome.
+
+Ratings use what was known before choosing, not what the bot happened to do next or whether a Battleship shot hit. Tic-Tac-Toe and Nim use exact analysis. Connect Four labels proven tactics separately from its four-move estimates. Reversi uses the drill goal or the practice bot's position heuristic. Battleship compares compatible ship placements or a conditional tactic, without passing the hidden fleet to the grader. Monopoly grades the decision against the scenario's goal and states the trade-off. These are game-specific rules, not Chess.com's point-loss model or a player rating.

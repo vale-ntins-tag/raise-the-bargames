@@ -5,9 +5,10 @@ import * as E from './engines';
 import {courses,drills,type Course,type Drill,type GameId} from './content';
 import {drillCoach,practiceCoach,type Guidance} from './coach';
 import {intros,monopoly} from './tutorials';
+import {grades,rateMove,type Rating} from './ratings';
 
 type Tone='good'|'bad'|'info';
-type Frame={b:number[];heading:string;body:string;tone:Tone;last?:number;hot?:number[];who?:E.Piece;tags?:string[]};
+type Frame={b:number[];heading:string;body:string;tone:Tone;last?:number;hot?:number[];who?:E.Piece;tags?:string[];rating?:Rating};
 const turnName=(g:GameId,p:E.Piece)=>g==='ttt'?(p===1?'X':'O'):g==='four'?(p===1?'Gold':'Coral'):(p===1?'Mint':'Pearl');
 const loc=(g:GameId,i:number)=>g==='four'?`column ${i%7+1}`:E.rc(i,g==='rev'?8:3);
 const res3=(n:number)=>n>0?'Forced win':n<0?'Forced loss':'Draw with best play';
@@ -96,12 +97,21 @@ function CoachCard({guidance,level,setLevel,action='move',compact=false}:{guidan
  <div className="rt-coach-actions"><button type="button" className={`rt-btn ${level<2?'rt-primary':''}`} aria-controls={responseId} aria-expanded={level>0} onClick={()=>setLevel(level===0?1:level===1?2:0)}>{level===0?'Show hint':level===1?`Reveal ${action}`:'Hide hint'} {level<2&&<span aria-hidden="true">{level===0?'+':'→'}</span>}</button>{level===1&&<button type="button" className="rt-btn" onClick={()=>setLevel(0)}>Hide hint</button>}</div>
  </section>;
 }
+function MoveRating({rating,noun='move'}:{rating?:Rating|null;noun?:string}){
+ const n=rating?grades.indexOf(rating.grade):0;
+ return <div className="rt-rating-slot" role="status" aria-atomic="true">{rating&&<div className="rt-rating" data-grade={n}>
+  <div className="rt-rating-meta"><span className="rt-eyebrow">{noun} rating</span><span className="rt-rating-basis">{rating.basis}</span></div>
+  <div className="rt-rating-title"><strong>{rating.grade}</strong><span>{rating.move}</span></div>
+  <div className="rt-rating-scale" aria-hidden="true">{grades.map((grade,i)=><i key={grade} data-current={n===i||undefined}/>)}</div>
+  <p>{rating.reason}</p>
+ </div>}</div>;
+}
 function DrillRoom({course,d,onNext}:{course:Course;d:Drill;onNext?:()=>void}){
  const g=course.id;const [frames,setFrames]=useState<Frame[]>([theStart(d)]);const [cursor,setCursor]=useState(0);const [level,setLevel]=useState<HintLevel>(0);const [map,setMap]=useState(false);const [line,setLine]=useState(-1);
  const guidance=useMemo(()=>drillCoach(g,d),[g,d]);
  const f=frames[cursor];const allowed=cursor===0?(g==='ttt'?E.moves3(f.b as E.Position,d.p!).map(x=>x.index):g==='four'?E.moves4(f.b as E.Position,d.p!).map(x=>x.index):g==='rev'?E.movesRev(f.b as E.Position,d.p!).map(x=>x.index):g==='fleet'?f.b.flatMap((v,i)=>v?[]:[i]):[]):[];
- const picked=(i:number)=>{setFrames(LessonFrames(g,d,i,d.fleet??[]));setCursor(1);setLine(-1);setLevel(0);};
- const nim=(i:number,left:number)=>{const b=d.b.map((v,k)=>i===k?left:v);const score=E.nimXor(b);const a:Frame[]=[theStart(d),{b,heading:score?'XOR is nonzero':'Balanced columns',body:score?'You left the opponent a way to return the XOR to zero. Compare another take or watch the reply.':b.some(Boolean)?'Every legal opponent move now breaks the balance. If you restore it on each turn, you can force the last take.':'You took the last piece.',tone:score?'bad':'good',last:i,tags:[`Pile ${i+1}: ${d.b[i]} → ${left}`,`XOR ${bin(score)}`]}];const r=E.rankNim(b)[0];if(r)a.push({b:r.next,heading:r.next.some(Boolean)?'Opponent’s reply':'Opponent takes the last piece',body:`They take ${b[r.i]-r.left} from pile ${r.i+1}. The XOR is now ${bin(E.nimXor(r.next))}.`,tone:'info',last:r.i});setFrames(a);setCursor(1);setLevel(0);};
+ const picked=(i:number)=>{const rating=rateMove(g,d.b,i,{p:d.p,mode:d.mode,sizes:g==='fleet'?E.remaining(d.fleet!,d.b):[]});const rated=LessonFrames(g,d,i,d.fleet??[]);rated[1].rating=rating;setFrames(rated);setCursor(1);setLine(-1);setLevel(0);};
+ const nim=(i:number,left:number)=>{const rating=rateMove(g,d.b,i,{left});const b=d.b.map((v,k)=>i===k?left:v);const score=E.nimXor(b);const a:Frame[]=[theStart(d),{b,heading:score?'XOR is nonzero':'Balanced columns',body:score?'You left the opponent a way to return the XOR to zero. Compare another take or watch the reply.':b.some(Boolean)?'Every legal opponent move now breaks the balance. If you restore it on each turn, you can force the last take.':'You took the last piece.',tone:score?'bad':'good',last:i,tags:[`Pile ${i+1}: ${d.b[i]} → ${left}`,`XOR ${bin(score)}`],rating}];const r=E.rankNim(b)[0];if(r)a.push({b:r.next,heading:r.next.some(Boolean)?'Opponent’s reply':'Opponent takes the last piece',body:`They take ${b[r.i]-r.left} from pile ${r.i+1}. The XOR is now ${bin(E.nimXor(r.next))}.`,tone:'info',last:r.i});setFrames(a);setCursor(1);setLevel(0);};
  const rewind=()=>{setCursor(0);setLine(-1);};
  const linesShown=g==='four'&&d.mode==='coverage'&&cursor===1&&f.last!==undefined?E.win4.filter(l=>l.includes(f.last!)):[];
  const shown=line>=0&&linesShown.length?{...f,hot:linesShown[line%linesShown.length]}:f;
@@ -110,6 +120,7 @@ function DrillRoom({course,d,onNext}:{course:Course;d:Drill;onNext?:()=>void}){
  {g==='nim'?<NimBoard b={f.b} active={cursor===0} onMove={nim} highlight={f.last} reveal={cursor===0&&level===2?guidance:undefined}/>:<Board g={g} f={shown} allowed={allowed} marksHelp={map} fleet={d.fleet} onMove={picked} hint={level===2&&cursor===0&&guidance?.move!==undefined?[guidance.move]:[]}/>}
  <div className="rt-stage-bottom">{g==='fleet'?<button type="button" className="rt-btn" aria-pressed={map} onClick={()=>setMap(v=>!v)}>{map?'Hide placement map':'Show placement map'}</button>:linesShown.length>0?<button type="button" className="rt-btn" onClick={()=>setLine(v=>(v+1)%linesShown.length)}>{line<0?'Trace a winning line':`Line ${line+1}/${linesShown.length} · next`}</button>:<span className="rt-small">{cursor>0?'Rewind to try a different move.':g==='rev'?'Dots mark legal moves.':g==='four'?'Use the numbered columns.':g==='nim'?'Choose how many to take.':'Pick an empty square.'}</span>}
  {g==='fleet'&&<span className="rt-small">· Miss &nbsp; × Hit</span>}</div></div>
+ <MoveRating rating={cursor>0?frames[1].rating:null} noun={g==='fleet'?'shot':'move'}/>
  {cursor>0&&<div className={`rt-glance rt-${f.tone}`}><span>{f.heading}</span><span>STEP {cursor} / {frames.length-1}</span></div>}
  <div className="rt-playback" aria-label="Replay controls"><button type="button" className="rt-btn" onClick={rewind} disabled={cursor===0}>↶ Rewind</button><button type="button" className="rt-btn rt-mini" aria-label="Previous replay step" disabled={cursor===0} onClick={()=>{setCursor(v=>v-1);setLine(-1)}}>‹</button><button type="button" className="rt-btn" disabled={cursor>=frames.length-1} onClick={()=>{setCursor(v=>v+1);setLine(-1)}}>{cursor===1&&frames.length>2?'See reply':'Forward'} ›</button></div>
  {cursor===0&&guidance&&<CoachCard guidance={guidance} level={level} setLevel={setLevel} action={g==='fleet'?'shot':'move'} compact/>}</div>
@@ -134,31 +145,34 @@ function PracticeRoom({c}:{c:Course}){
  const allowed=over?[]:g==='ttt'?E.moves3(f.b as E.Position,player).map(m=>m.index):g==='four'?E.moves4(f.b as E.Position,1).map(m=>m.index):g==='rev'?me.map(m=>m.index):g==='fleet'?f.b.flatMap((v,i)=>v?[]:[i]):[];
  function reset(side=second,n=false){setRounds([]);setSecond(side);setLevel(0);if(g==='fleet'&&n)setFleet(E.randomFleet());setInit(startPractice(g,side,g==='nim'&&n?Array.from({length:3},()=>1+Math.floor(Math.random()*7)):undefined));}
  const add=(x:Frame)=>{setRounds(v=>[...v,x]);setLevel(0);};
+ const recentHit=g==='fleet'?rounds.slice().reverse().find(r=>r.last!==undefined&&f.b[r.last]===2)?.last:undefined;
+ const sizes=g==='fleet'?E.remaining(fleet,f.b):[];
  function pick(i:number){
-  if(g==='fleet'){const s=E.shoot(fleet,f.b,i);const count=E.remaining(fleet,s.next).length;add({b:s.next,last:i,heading:count===0?'Fleet cleared':s.sunk?'Ship sunk':s.hit?'Hit':'Miss',body:count===0?`You sank all five ships in ${rounds.length+1} shots.`:`${E.sea(i)} · ${count} ${count===1?'ship':'ships'} left. ${s.hit&&!s.sunk?'Look for unshot neighbors of the hit.':s.sunk?'Start hunting again, or pursue another open hit.':'Use the miss to rule out placements.'}`,tone:s.hit?'good':'info'});return;}
+  if(g==='fleet'){const rating=rateMove(g,f.b,i,{sizes,recentHit});const s=E.shoot(fleet,f.b,i);const count=E.remaining(fleet,s.next).length;add({b:s.next,last:i,rating,heading:count===0?'Fleet cleared':s.sunk?'Ship sunk':s.hit?'Hit':'Miss',body:count===0?`You sank all five ships in ${rounds.length+1} shots.`:`${E.sea(i)} · ${count} ${count===1?'ship':'ships'} left. ${s.hit&&!s.sunk?'Look for unshot neighbors of the hit.':s.sunk?'Start hunting again, or pursue another open hit.':'Use the miss to rule out placements.'}`,tone:s.hit?'good':'info'});return;}
   if(g==='rev'){reversi(i);return;}
+  const rating=rateMove(g,f.b,i,{p:player});
   const lines=g==='ttt'?E.win3:E.win4;const current=f.b as E.Position;let b=E.place(current,i,player);const myWin=E.winner(b,lines);
   const proof=g==='ttt'?res3(E.rank3(current,player).find(x=>x.index===i)!.score):undefined;
-  if(myWin||!b.includes(0)){add({b,heading:myWin?'You win':'Draw',body:myWin?'You closed the line before the bot could answer.':'No empty squares are left and neither player made a line.',tone:myWin?'good':'info',last:i,hot:E.wins(b,lines).flat()});return;}
+  if(myWin||!b.includes(0)){add({b,rating,heading:myWin?'You win':'Draw',body:myWin?'You closed the line before the bot could answer.':'No empty squares are left and neither player made a line.',tone:myWin?'good':'info',last:i,hot:E.wins(b,lines).flat()});return;}
   const ownThreats=g==='four'?E.threats4(b,player).length:0, exposed=g==='four'?E.threats4(b,rival).length:0;
   const r=(g==='ttt'?E.rank3(b,rival):E.rank4(b,rival))[0];b=r.next;const botWin=E.winner(b,lines);const h=E.wins(b,lines).flat();
-  add({b,heading:botWin?'The bot wins':b.includes(0)?'Your turn':'Draw',body:`You played ${loc(g,i)}. ${turnName(g,rival)} replied in ${loc(g,r.index)}.${proof?` Your move’s exact verdict: ${proof.toLowerCase()}.`:botWin?' Your drop left a winning reply. Rewind to compare a safer drop.':g==='four'?` After your drop: ${ownThreats} playable winning ${ownThreats===1?'threat':'threats'} for you, ${exposed} for Coral.`:''}`,tone:botWin?'bad':'info',last:r.index,hot:h.length?h:[i],tags:proof?[proof]:undefined});
+  add({b,rating,heading:botWin?'The bot wins':b.includes(0)?'Your turn':'Draw',body:`You played ${loc(g,i)}. ${turnName(g,rival)} replied in ${loc(g,r.index)}.${proof?` Your move’s exact verdict: ${proof.toLowerCase()}.`:botWin?' Your drop left a winning reply. Rewind to compare a safer drop.':g==='four'?` After your drop: ${ownThreats} playable winning ${ownThreats===1?'threat':'threats'} for you, ${exposed} for Coral.`:''}`,tone:botWin?'bad':'info',last:r.index,hot:h.length?h:[i],tags:proof?[proof]:undefined});
  }
- function reversi(i:number){const p=f.b as E.Position;const m=i>=0?me.find(x=>x.index===i):undefined;let b=m?.next??p;let msg=m?`Mint plays ${loc(g,i)} and flips ${m.flips!.length}.`:'Mint has to pass.';const r=E.rankRev(b,2)[0];if(r){b=r.next;msg+=` Pearl replies at ${loc(g,r.index)} and flips ${r.flips!.length}.`;}else msg+=' Pearl has no legal reply.';
+ function reversi(i:number){const rating=rateMove(g,f.b,i);const p=f.b as E.Position;const m=i>=0?me.find(x=>x.index===i):undefined;let b=m?.next??p;let msg=m?`Mint plays ${loc(g,i)} and flips ${m.flips!.length}.`:'Mint has to pass.';const r=E.rankRev(b,2)[0];if(r){b=r.next;msg+=` Pearl replies at ${loc(g,r.index)} and flips ${r.flips!.length}.`;}else msg+=' Pearl has no legal reply.';
   const done=!E.movesRev(b,1).length&&!E.movesRev(b,2).length;const n=b.filter(x=>x===1).length,q=b.filter(x=>x===2).length;
-  if(done)msg+=` Final disks: Mint ${n}, Pearl ${q}.`;add({b,heading:done?n===q?'Draw':n>q?'You win':'The bot wins':'Your turn',body:msg,tone:done?n>q?'good':n<q?'bad':'info':'info',last:r?.index??i,hot:r?.flips??[]});
+  if(done)msg+=` Final disks: Mint ${n}, Pearl ${q}.`;add({b,rating,heading:done?n===q?'Draw':n>q?'You win':'The bot wins':'Your turn',body:msg,tone:done?n>q?'good':n<q?'bad':'info':'info',last:r?.index??i,hot:r?.flips??[]});
  }
- function playNim(i:number,left:number){const b=f.b.map((v,j)=>i===j?left:v);if(!b.some(Boolean)){add({b,heading:'You take the last piece',body:'You win. Try a new set of piles.',tone:'good',last:i});return;}const reply=E.rankNim(b)[0];const done=!reply.next.some(Boolean);add({b:reply.next,heading:done?'The bot takes the last piece':'Your turn',body:`You took ${f.b[i]-left} from pile ${i+1} (XOR ${bin(E.nimXor(b))}). The bot took ${b[reply.i]-reply.left} from pile ${reply.i+1} (XOR ${bin(E.nimXor(reply.next))}).`,tone:done?'bad':'info',last:reply.i});}
+ function playNim(i:number,left:number){const rating=rateMove(g,f.b,i,{left});const b=f.b.map((v,j)=>i===j?left:v);if(!b.some(Boolean)){add({b,rating,heading:'You take the last piece',body:'You win. Try a new set of piles.',tone:'good',last:i});return;}const reply=E.rankNim(b)[0];const done=!reply.next.some(Boolean);add({b:reply.next,rating,heading:done?'The bot takes the last piece':'Your turn',body:`You took ${f.b[i]-left} from pile ${i+1} (XOR ${bin(E.nimXor(b))}). The bot took ${b[reply.i]-reply.left} from pile ${reply.i+1} (XOR ${bin(E.nimXor(reply.next))}).`,tone:done?'bad':'info',last:reply.i});}
  const guidance=useMemo(()=>{
   if(over)return null;
-  const recent=g==='fleet'?rounds.slice().reverse().find(r=>r.last!==undefined&&f.b[r.last]===2)?.last:undefined;
-  return practiceCoach(g,f.b,player,g==='fleet'?E.remaining(fleet,f.b):[],recent);
- },[over,g,f.b,player,fleet,rounds]);
+  return practiceCoach(g,f.b,player,g==='fleet'?E.remaining(fleet,f.b):[],recentHit);
+ },[over,g,f.b,player,fleet,recentHit]);
  const clues=level===2&&g!=='nim'&&guidance?.move!==undefined?[guidance.move]:[];
  return <div className="rt-room"><div className="rt-work"><div className="rt-prompt"><span className="rt-eyebrow"><i/> FREE PLAY</span><p>{g==='fleet'?'Experiment with shot placement against a random fleet.':`Try a full game. Rewind a turn if you want to compare a different move.`}</p></div><div className={`rt-stage rt-stage-${g}`}>
  <div className="rt-stage-top"><span className="rt-eyebrow">{g==='fleet'?'TARGET BOARD':'LIVE BOARD'}</span><span className="rt-state">{g==='fleet'?`${rounds.length} ${rounds.length===1?'shot':'shots'}`:over?'Game over':`Turn ${rounds.length+1}`}</span></div>
  {g==='nim'?<NimBoard b={f.b} active={!over} onMove={playNim} highlight={f.last} reveal={level===2?guidance:undefined}/>:<Board g={g} f={f} allowed={allowed} onMove={pick} over={over} fleet={fleet} marksHelp={show} hint={clues}/>}
  <div className="rt-stage-bottom">{g==='fleet'?<button type="button" className="rt-btn" aria-pressed={show} onClick={()=>setShow(v=>!v)}>{show?'Hide placement map':'Show placement map'}</button>:g==='rev'&&!over&&!me.length?<button type="button" className="rt-btn rt-primary" onClick={()=>reversi(-1)}>Pass</button>:<span className="rt-small">{over?'Start a new game or undo a turn.':'Use the Move Coach for a nudge.'}</span>}{g==='fleet'&&<span className="rt-small">· Miss &nbsp; × Hit</span>}</div></div>
+ <MoveRating rating={f.rating} noun={g==='fleet'?'shot':'move'}/>
  <div className="rt-playback"><button type="button" className="rt-btn" disabled={!rounds.length} onClick={()=>{setRounds(v=>v.slice(0,-1));setLevel(0)}}>↶ {g==='fleet'?'Undo shot':'Undo turn'}</button><button type="button" className="rt-btn" onClick={()=>reset(second,g==='fleet'||g==='nim')}>{g==='fleet'?'New fleet':g==='nim'?'New piles':'New game'}</button>{g==='ttt'&&<button type="button" className="rt-btn" onClick={()=>reset(!second)}>Play as {second?'X':'O'}</button>}</div>
  <div className="rt-recent" aria-live="polite">{rounds.length>0&&<p><strong>{f.heading}.</strong> {f.body}</p>}</div>
  {guidance&&<CoachCard guidance={guidance} level={level} setLevel={setLevel} action={g==='fleet'?'shot':'move'}/>}</div>
@@ -187,7 +201,7 @@ function MonopolyScenario({m}:{m:(typeof monopoly)[number]}){
  return <div className="rt-room"><div className="rt-work"><section className="rt-stage rt-tactics"><span className="rt-eyebrow">SCENARIO</span><h2>{m.title}</h2><p>{m.setup}</p>
  {m.dice&&<div className="rt-rolls" aria-label="Two-dice totals">{E.dice.map(({sum,ways})=><span key={sum} title={`${ways} of 36 outcomes`}><i style={{height:ways*5}}/>{sum}</span>)}</div>}
  <div className="rt-tactic-picks">{m.choices.map((o,i)=><button type="button" key={o.label} className="rt-btn" aria-pressed={pick===i} onClick={()=>{setPick(i);setLevel(0)}}>{o.label}</button>)}</div>
- {pick!==null&&<div className="rt-revealed" aria-live="polite">{m.choices[pick].feedback}</div>}</section>
+ <MoveRating noun="choice" rating={pick===null?null:{grade:m.choices[pick].grade,basis:m.ratingBasis,move:m.choices[pick].label,reason:m.choices[pick].feedback}}/></section>
  <CoachCard guidance={m.guide} level={level} setLevel={setLevel} action="takeaway"/></div><aside className="rt-analysis"><div className="rt-proof"><span className="rt-eyebrow">WHAT TO WATCH</span><p>{m.note}</p></div></aside></div>;
 }
 export function App(){return <div className="rt-shell"><div className="rt-bar"><Link to="/" aria-label="Raise the BarGames home"><Logo/></Link><NavLink to="/" end className="rt-library-link"><span className="rt-nav-long">Game library</span><span className="rt-nav-short">Games</span><span aria-hidden="true">↗</span></NavLink></div><main className="rt-main"><Routes><Route path="/" element={<Home/>}/>{courses.map(c=><Route key={c.id} path={`/${c.id}`} element={<CoursePage key={c.id} c={c}/>}/>)}<Route path="/monopoly" element={<MonopolyLab/>}/><Route path="*" element={<Home/>}/></Routes></main><footer><span>RAISE THE BARGAMES</span><span>Practice the decision, not just the rules.</span></footer></div>}
