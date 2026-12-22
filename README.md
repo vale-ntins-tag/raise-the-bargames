@@ -1,0 +1,27 @@
+# Raise the BarGames
+
+A board-game practice lab with 16 interactive drills. Try a move, see the reply, then rewind to compare alternatives. The five games are Tic-Tac-Toe, Connect Four, Battleship, Reversi, and Nim.
+
+## Try a drill
+
+Start with **Connect Four → Why the middle?** Play column 4, then trace a winning line. Rewind and choose column 1. The bottom-center square is part of seven possible four-in-a-row lines, versus three at the edge.
+
+## What is inside
+
+| Game | What you can practice |
+| --- | --- |
+| Tic-Tac-Toe | Spot forks and check whether a move forces a win, draw, or loss against perfect play. |
+| Connect Four | Count lines, block immediate threats, and set up two wins the opponent can't both stop. |
+| Battleship | Compare search patterns and use a placement heat map to hunt a hidden fleet. |
+| Reversi | Keep corners safe and pay attention to how many moves each player has. |
+| Nim | Use XOR to find a winning move and test it against an optimal opponent. |
+
+The game engines are in `engines.ts`, lesson positions and explanations in `content.ts`, and board and replay UI in `App.tsx`. This is a client-side React and TypeScript project. There is no backend.
+
+## Play or build
+
+- The standalone build is `index.html`. Open it in a browser to play offline, or serve the repository root from any static host.
+- To build from source, run `npm ci` and `npm run build` (Node.js 22 or later).
+- For GitHub Pages, choose a branch and the repository root as the publishing source. Routes use URL fragments, so individual games can be linked without server-side rewriting.
+
+There is no account, multiplayer, or cross-session progress. The Battleship heat map counts compatible placements; it is not an exact probability of a hit.

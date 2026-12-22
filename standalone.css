@@ -1,0 +1,5 @@
+:root {color-scheme:dark; font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#0a101b;}
+body {margin:0; padding:24px 16px;}
+#root {max-width:1120px; margin-inline:auto;}
+.rt-shell .rt-rule-source {text-decoration:underline; text-underline-offset:2px;}
+@media(max-width:640px) {body {padding:8px;}}
