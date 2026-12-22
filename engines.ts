@@ -16,15 +16,57 @@ export const cols4=[3,2,4,1,5,0,6];
 export const target4=(b:Position,c:number)=>[35,28,21,14,7,0].map(i=>i+c).find(i=>!b[i])??-1;
 export const moves4=(b:Position,p:Piece):Move[]=>cols4.map(c=>target4(b,c)).filter(i=>i>=0).map(i=>({index:i,next:place(b,i,p)}));
 export const create4=(seq:number[]):Position=>seq.reduce((b,c,i)=>{const j=target4(b,c-1);if(j<0||winner(b,win4))throw Error('Bad Connect Four sequence');return place(b,j,i%2===0?1:2)},empty(42));
-export const cover4=(i:number)=>win4.filter(l=>l.includes(i)).length;
-export const threats4=(b:Position,p:Piece)=>moves4(b,p).filter(m=>winner(m.next,win4)===p).map(m=>m.index);
+const linesAt4=Array.from({length:42},(_,i)=>win4.filter(l=>l.includes(i)));
+export const cover4=(i:number)=>linesAt4[i].length;
+const wonAt4=(b:Position,i:number,p:Piece)=>linesAt4[i].some(l=>l.every(j=>b[j]===p));
+export const threats4=(b:Position,p:Piece)=>cols4.map(c=>target4(b,c)).filter(i=>i>=0&&linesAt4[i].some(l=>l.every(j=>j===i||b[j]===p)));
+export const depth4=5;
+export const mate4=100000;
+export type Ranked4=Move & {score:number};
+const rankCache4=new WeakMap<Position,Map<Piece,Ranked4[]>>();
 function eval4(b:Position,p:Piece){let v=0;const weights=[0,2,9,45,5000];for(const l of win4){let a=0,c=0;for(const i of l)if(b[i]===p)a++;else if(b[i])c++;
  if(!c)v+=weights[a];else if(!a)v-=weights[c];}for(let i=3;i<42;i+=7){if(b[i]===p)v+=4;else if(b[i])v-=4;}return v;}
 function neg4(b:Position,p:Piece,depth:number,alpha:number,beta:number,last:number):number{
- if(win4.some(l=>l.includes(last)&&l.every(i=>b[i]===other(p))))return -100000-depth;if(!b.includes(0))return 0;if(!depth)return eval4(b,p);
- let best=-Infinity;for(const m of moves4(b,p)){const v=-neg4(m.next,other(p),depth-1,-beta,-alpha,m.index);best=Math.max(best,v);alpha=Math.max(alpha,v);if(alpha>=beta)break;}return best;
+ const r=other(p);
+ if(wonAt4(b,last,r))return -mate4-depth;
+ if(!b.includes(0))return 0;
+ if(!depth)return eval4(b,p);
+ let best=-Infinity;
+ for(const c of cols4){const i=target4(b,c);if(i<0)continue;
+  b[i]=p;const v=-neg4(b,r,depth-1,-beta,-alpha,i);b[i]=0;
+  best=Math.max(best,v);alpha=Math.max(alpha,v);if(alpha>=beta)break;
+ }
+ return best;
 }
-export const rank4=(b:Position,p:Piece,depth=4)=>moves4(b,p).map(m=>({...m,score:-neg4(m.next,other(p),depth-1,-Infinity,Infinity,m.index)})).sort((a,b)=>b.score-a.score);
+export function rank4(b:Position,p:Piece,depth=depth4):Ranked4[]{
+ if(winner(b,win4))return [];
+ const cached=depth===depth4?rankCache4.get(b)?.get(p):undefined;if(cached)return cached;
+ const rank=moves4(b,p).map(m=>({...m,score:-neg4(m.next,other(p),depth-1,-Infinity,Infinity,m.index)})).sort((a,b)=>b.score-a.score);
+ if(depth===depth4){const bySide=rankCache4.get(b)??new Map<Piece,Ranked4[]>();bySide.set(p,rank);rankCache4.set(b,bySide);}
+ return rank;
+}
+export function line4(p:Piece,first:Ranked4):Ranked4[]{
+ const line=[first];let next=first.next,turn=other(p);
+ for(let remaining=depth4-1;remaining>0;remaining--){const move=rank4(next,turn,remaining)[0];if(!move)break;line.push(move);next=move.next;turn=other(turn);}
+ return line;
+}
+export const botLevels4=[{name:'Sharp',best:100,gap:0},{name:'Steady',best:95,gap:10},{name:'Relaxed',best:80,gap:25}] as const;
+export type BotLevel4=typeof botLevels4[number]['best'];
+export function botChoices4(b:Position,p:Piece,rate:BotLevel4){
+ const rank=rank4(b,p),best=rank[0],gap=botLevels4.find(level=>level.best===rate)!.gap;
+ // Never give up a known win, trade into a known loss or play a large positional downgrade.
+ const alternatives=best&&Math.abs(best.score)<mate4?rank.filter(m=>m.score<best.score&&m.score>-mate4&&best.score-m.score<=gap&&!threats4(m.next,other(p)).length):[];
+ return {best,alternatives};
+}
+export function botMove4(b:Position,p:Piece,rate:BotLevel4=100,random=Math.random):Ranked4|undefined{
+ const {best,alternatives}=botChoices4(b,p,rate);
+ if(rate===100||!alternatives.length||random()<rate/100)return best;
+ return alternatives[Math.floor(random()*alternatives.length)];
+}
+// Lines that could still become four and include the newly played disc.
+export function openLines4(b:Position,i:number,p:Piece){
+ return linesAt4[i].filter(l=>l.every(j=>b[j]!==other(p))).map(cells=>({cells,discs:cells.filter(j=>b[j]===p).length}));
+}
 export const startRev=()=>place(place(place(place(empty(64),27,2),28,1),35,1),36,2);
 export const rc=(i:number,w:number)=>`${'ABCDEFGH'[i%w]}${1+Math.floor(i/w)}`;
 export function flipsRev(b:Position,i:number,p:Piece){if(b[i])return [];const x0=i%8,y0=Math.floor(i/8),flips:number[]=[];

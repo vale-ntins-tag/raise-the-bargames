@@ -221,3 +221,25 @@
 .rt-rating-scale i{height:3px;border-radius:3px;background:#48566d}
 .rt-rating-scale i[data-current]{background:var(--grade);box-shadow:0 0 0 1px var(--grade)}
 .rt-shell .rt-rating p{margin:0;font-size:13px;line-height:1.4;color:#d5deed}
+
+/* Connect Four walkthrough and practice controls */
+.rt-four-lesson{padding:8px 0 0}
+.rt-four-lesson .rt-drillnav{margin-bottom:8px}
+.rt-four-lesson-body{display:grid;grid-template-columns:minmax(0,288px) minmax(0,1fr);gap:16px;align-items:center;padding:10px;border-radius:10px;background:#182338}
+.rt-four-diagram{width:100%;height:auto;display:block}
+.rt-four-num{fill:#d5deed;font:700 13px ui-monospace,monospace}
+.rt-four-lesson-copy h2{font-size:19px;line-height:1.2;margin:0 0 6px}
+.rt-shell .rt-four-lesson-copy p{font-size:13px;line-height:1.5;margin:6px 0 8px;color:#d5deed}
+.rt-four-lesson-copy .rt-btn,.rt-four-settings .rt-btn{min-height:44px}
+.rt-four-lesson-copy .rt-btn[aria-pressed=true],.rt-four-settings .rt-btn[aria-pressed=true]{border-color:var(--rt-accent);color:var(--rt-accent);background:#283649}
+.rt-four-setup{margin:0 0 8px;padding:8px 10px;border:1px solid #46556c;border-radius:10px;background:#202c40}
+.rt-four-settings{display:flex;flex-wrap:wrap;gap:8px 14px}
+.rt-four-settings fieldset{min-width:0;padding:0;border:0;margin:0}
+.rt-four-settings fieldset div{display:flex;flex-wrap:wrap;gap:4px}
+.rt-four-settings legend,.rt-four-preview summary small{color:#d5deed;font:650 11px/1.5 ui-monospace,monospace}
+.rt-four-rates summary{cursor:pointer;font-size:12px;color:#d5deed;padding-top:5px}
+.rt-shell .rt-four-rates p{font-size:12px;line-height:1.5;margin:4px 0 0;color:#d5deed}
+.rt-four-preview{margin:6px 0 0}
+.rt-four-preview .rt-four-lesson-body{grid-template-columns:minmax(0,195px) minmax(0,1fr);margin-top:6px}
+.rt-four-preview summary small{margin-left:5px}
+@media(max-width:600px){.rt-four-lesson-body,.rt-four-preview .rt-four-lesson-body{grid-template-columns:minmax(0,1fr);gap:6px}.rt-four-diagram{max-width:280px;margin:0 auto}.rt-four-preview .rt-four-diagram{max-width:195px}}

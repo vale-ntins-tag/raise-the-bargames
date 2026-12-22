@@ -13,7 +13,7 @@ Start with **Connect Four → Why the middle?** Play column 4, then trace a winn
 | Game | What you can practice |
 | --- | --- |
 | Tic-Tac-Toe | Spot forks and check whether a move forces a win, draw, or loss against perfect play. |
-| Connect Four | Count lines, block immediate threats, and set up two wins the opponent can't both stop. |
+| Connect Four | Walk through visual examples, play first or second, and compare your moves against three bot levels. |
 | Battleship | Compare search patterns and use a placement heat map to hunt a hidden fleet. |
 | Reversi | Keep corners safe and pay attention to how many moves each player has. |
 | Nim | Use XOR to find a winning move and test it against an optimal opponent. |
@@ -28,9 +28,15 @@ The game engines are in `engines.ts`, the move coach in `coach.ts`, and the less
 - Run `node ratings.test.mjs` to check ratings against the game engines.
 - For GitHub Pages, choose a branch and the repository root as the publishing source. Routes use URL fragments, so individual games can be linked without server-side rewriting.
 
-There is no account, multiplayer, or cross-session progress. Hints explain the idea first and reveal the exact move or shot only on a second tap. The Connect Four coach separates immediate tactics from a four-move search estimate. Battleship uses individual ship placements; any percentage is conditional on a single-ship model, not a whole-fleet hit probability.
+There is no account, multiplayer, or cross-session progress. Hints explain the idea first and reveal the exact move or shot only on a second tap. The Connect Four coach separates immediate tactics from a five-drop search estimate. Battleship uses individual ship placements; any percentage is conditional on a single-ship model, not a whole-fleet hit probability.
 ## Move ratings
 
 Every played move, shot, and Monopoly choice gets a rating with a short reason below the board. The scale is **Best → Excellent → Good → Inaccuracy → Mistake → Blunder**. Tied best choices get the same rating. A move can rate Best when all legal choices lead to the same unavoidable outcome.
 
-Ratings use what was known before choosing, not what the bot happened to do next or whether a Battleship shot hit. Tic-Tac-Toe and Nim use exact analysis. Connect Four labels proven tactics separately from its four-move estimates. Reversi uses the drill goal or the practice bot's position heuristic. Battleship compares compatible ship placements or a conditional tactic, without passing the hidden fleet to the grader. Monopoly grades the decision against the scenario's goal and states the trade-off. These are game-specific rules, not Chess.com's point-loss model or a player rating.
+Ratings use what was known before choosing, not what the bot happened to do next or whether a Battleship shot hit. Tic-Tac-Toe and Nim use exact analysis. Connect Four labels proven tactics separately from its five-drop estimates. Reversi uses the drill goal or the practice bot's position heuristic. Battleship compares compatible ship placements or a conditional tactic, without passing the hidden fleet to the grader. Monopoly grades the decision against the scenario's goal and states the trade-off. These are game-specific rules, not Chess.com's point-loss model or a player rating.
+
+## Connect Four practice
+
+Open **Connect Four → Start here** to try the original visual lessons. In **Practice**, pick Gold to go first or Coral to go second. The bot and move ratings search up to five alternating drops, counting the starting move; wins or a full board end a line sooner. A replay shows one line from that search, not necessarily the move the practice bot actually played.
+
+Sharp uses a top-ranked move every turn. Steady uses one on 95% of turns that have a near-tie; Relaxed uses one on 80% of turns that have a close alternative, with a slightly wider score range. If there is no safe alternative in that range, all levels use a top move. They do not deliberately pass up a found win or choose a known losing line over a better move. The percentages describe move selection, not the chance of winning, and the search can miss longer tactics.

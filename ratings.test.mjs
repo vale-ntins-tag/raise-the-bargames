@@ -80,3 +80,39 @@ const suggestion=practiceCoach('fleet',after,1,sizes,shot).move;
 assert.equal(check('fleet',after,suggestion,{sizes,recentHit:shot}).grade,'Best');
 assert.match(check('fleet',after,0,{sizes,recentHit:shot}).reason,/different ship/);
 console.log(`${rated} ratings checked across ${seen.size} Tic-Tac-Toe positions, ${sampled} sampled Connect Four positions, and all 16 drills.`);
+
+// Board examples depend on actual gravity. Trace each line without altering the input.
+const opening=E.empty(42), center=E.rank4(opening,1)[0];
+assert.equal(E.depth4,5);
+assert.equal(center.index%7,3);
+assert.equal(E.line4(1,center).length,5);
+assert.deepEqual(opening,E.empty(42));
+assert.equal(E.rank4(opening,1).length,7);
+const fork=drills.four[2].b, block=drills.four[1].b, win=drills.four[3].b;
+assert.equal(E.line4(1,E.rank4(fork,1)[0]).length,3);
+assert.equal(E.line4(1,E.rank4(win,1)[0]).length,1);
+const forkRating=rateMove('four',fork,E.target4(fork,4));
+assert.match(forkRating.reason,/column 2 and column 6/);
+assert.equal(forkRating.line4.length,3);
+assert.match(rateMove('four',block,E.target4(block,3)).reason,/column 3/);
+assert.equal(rateMove('four',E.place(opening,35,1),36,{p:2}).line4[0].player,2);
+
+// Draw evenly spaced samples across the unit interval to test exact selection thresholds.
+for(const level of E.botLevels4){
+ const {best,alternatives}=E.botChoices4(opening,1,level.best);
+ const trials=Array.from({length:100},(_,i)=>{
+  let draws=0;
+  return E.botMove4(opening,1,level.best,()=>draws++===0?(i+.5)/100:.25);
+ });
+ assert.equal(trials.filter(m=>m.score===best.score).length,level.best);
+ for(const m of alternatives){
+  assert(m.score<best.score&&best.score-m.score<=level.gap);
+  assert(!E.threats4(m.next,2).length);
+ }
+ for(const forced of [fork,block,win]){
+  const choice=E.botChoices4(forced,1,level.best);
+  assert.equal(choice.alternatives.length,0);
+  assert.equal(E.botMove4(forced,1,level.best,()=>.99).index,choice.best.index);
+ }
+}
+console.log('Connect Four: 5-drop lines, tactical stopping, color, exact bot rates and tactical fallbacks passed.');

@@ -3,7 +3,7 @@ import type {GameId} from './content';
 
 export const grades=['Best','Excellent','Good','Inaccuracy','Mistake','Blunder'] as const;
 export type Grade=typeof grades[number];
-export type Rating={grade:Grade;basis:string;move:string;reason:string};
+export type Rating={grade:Grade;basis:string;move:string;reason:string;line4?:{index:number;player:E.Piece}[]};
 
 function rateThree(b:E.Position,p:E.Piece,i:number,rate:MakeRating){
  const rank=E.rank3(b,p),best=rank[0],chosen=rank.find(m=>m.index===i)!;
@@ -23,41 +23,71 @@ function rateThree(b:E.Position,p:E.Piece,i:number,rate:MakeRating){
 
 type MakeRating=(grade:Grade,basis:string,reason:string)=>Rating;
 const column=(i:number)=>`column ${i%7+1}`;
-function rateFour(b:E.Position,p:E.Piece,i:number,rate:MakeRating,mode?:string){
+function rateFour(b:E.Position,p:E.Piece,i:number,rate:MakeRating,mode?:string):Rating{
  const rank=E.rank4(b,p),rival=E.other(p);
- const options=rank.map(m=>{const win=E.winner(m.next,E.win4)===p;return {...m,win,reply:win?[]:E.threats4(m.next,rival),fork:!win&&E.threats4(m.next,p).length>=2};});
- const pick=options.find(m=>m.index===i)!, basis='Exact tactic';
+ const options=rank.map(m=>{
+  const win=E.winner(m.next,E.win4)===p;
+  return {...m,win,reply:win?[]:E.threats4(m.next,rival),threats:win?[]:E.threats4(m.next,p)};
+ });
+ const pick=options.find(m=>m.index===i)!, best=options[0],exact='Exact tactic', search='5-drop search';
+ const columns=(cells:number[])=>cells.map(column).join(' and ');
+ const row=6-Math.floor(i/7),square=`${column(i)}, row ${row} from the bottom`;
  if(mode==='coverage'){
   const n=E.cover4(i),top=Math.max(...options.map(m=>E.cover4(m.index)));
   const grade=top===n?'Best':top-n===1?'Excellent':top-n===2?'Good':'Inaccuracy';
-  return rate(grade,'Opening line count',`This square touches ${n} possible lines of four. The most here is ${top}. Line count is not a win prediction.`);
+  return rate(grade,'Opening line count',`The landing square at ${square} belongs to ${n} possible lines of four. ${top===n?'That is the most available.':`Column 4 belongs to ${top}.`} This counts geometry, not wins.`);
  }
- if(pick.win)return rate('Best',basis,'Four in a row now. The opponent never gets a reply.');
+ const rated=(grade:Grade,basis:string,reason:string):Rating=>({
+  ...rate(grade,basis,reason),line4:E.line4(p,pick).map(({index},k)=>({index,player:k%2?rival:p})),
+ });
+ if(pick.win){
+  const line=E.wins(pick.next,E.win4).find(l=>l.includes(i))!;
+  const direction=line[1]-line[0]===1?'horizontal':line[1]-line[0]===7?'vertical':'diagonal';
+  return rated('Best',exact,`The drop at ${square} completes a ${direction} four. There is no reply.`);
+ }
  const safe=options.filter(m=>!m.reply.length);
+ const danger=E.threats4(b,rival);
  if(pick.reply.length){
   const reply=pick.reply.map(column).join(' or ');
-  return safe.length?rate('Blunder',basis,`This lets the opponent win immediately in ${reply}. A legal alternative prevents that reply.`):
-   rate('Best',basis,`Every legal drop gives the opponent an immediate win. After this one, they can win in ${reply}.`);
+  const opened=pick.reply.filter(j=>!danger.includes(j));
+  const detail=opened.some(j=>j+7===i)?' Your disc is the support their winning square needed.':'';
+  return safe.length?rated('Blunder',exact,`The opponent can win in ${reply}.${detail} ${column(safe[0].index)} avoids an immediate loss.`):
+   rated('Best',exact,`Every legal drop gives the opponent an immediate win. After this one, they can win in ${reply}.${detail}`);
  }
- if(options.some(m=>m.win)){
-  if(pick.fork||pick.score>=100000)return rate('Excellent',pick.fork?basis:'4-move search','This can still force a win, but another drop wins immediately.');
-  return rate('Mistake',basis,'An immediate win was available. This drop gives the opponent another turn.');
+ const win=options.find(m=>m.win);
+ if(win){
+  if(pick.score>=E.mate4)return rated('Excellent',search,`This still forces a win in the search, but ${column(win.index)} wins immediately.`);
+  return rated('Mistake',exact,`You could end the game in ${column(win.index)}. ${column(i)} gives the opponent a reply instead.`);
  }
- if(pick.fork)return rate('Best',basis,'This gives you two winning drops. The opponent cannot win first or block both.');
- if(safe.some(m=>m.fork)){
-  if(pick.score>=100000)return rate('Best','4-move search','The short search proves a win against every reply here, too. Another drop creates a direct fork.');
-  return rate('Mistake',basis,'A safe double threat was available. This move misses that chance to force a win on your next turn.');
+ if(pick.threats.length>=2)return rated('Best',exact,`You can win next in ${columns(pick.threats)}. The opponent has no winning drop and can block only one.`);
+ const fork=safe.find(m=>m.threats.length>=2);
+ if(fork&&pick.score<E.mate4)return rated('Mistake',exact,`${column(fork.index)} would set up wins in ${columns(fork.threats)}. ${column(i)} misses that double threat.${pick.threats.length?` It threatens only ${column(pick.threats[0])}.`:''}`);
+ if(options.length===1||safe.length===1){
+  const why=options.length===1?`${column(i)} is the only legal drop.`:`Only ${column(i)} leaves no immediate winning reply.${danger.length?` Before this drop, the opponent threatened ${columns(danger)}.`:''}`;
+  return rated('Best',exact,`${why}${pick.threats.length?` It also threatens a win in ${column(pick.threats[0])}.`:''}`);
  }
- if(safe.length===1)return rate('Best',basis,options.length===1?'This is the only legal drop, and it leaves no immediate winning reply.':'Only this drop prevents an immediate winning reply.');
- if(pick.score>=100000)return rate('Best','4-move search','The search reaches a win against every legal reply within four moves.');
- if(pick.score<=-100000){
-  return safe.some(m=>m.score>-100000)?rate('Blunder','4-move search','The search proves a forced loss within four moves here, while another drop avoids that short loss.'):
-   rate('Best','4-move search','The opponent has a forced win within four moves after every drop. There is no better outcome in that window.');
+ if(pick.score>=E.mate4){
+  const drops=E.depth4-(pick.score-E.mate4);
+  return rated('Best',search,`${column(i)} forces a win within ${drops} alternating drops against every reply. The sample line shows one defense.`);
  }
- if(safe[0].score>=100000)return rate('Mistake','4-move search','Another drop proves a forced win within four moves; this drop does not. The longer outcome is unknown.');
- const gap=safe[0].score-pick.score;
+ if(pick.score<=-E.mate4){
+  const drops=E.depth4-(-pick.score-E.mate4);
+  return best.score>-E.mate4?rated('Blunder',search,`The opponent can force a win within ${drops} drops after ${column(i)}. ${column(best.index)} avoids that loss inside the five-drop window.`):
+   rated('Best',search,`The opponent can force a win within five drops after every legal move; after this one it takes at most ${drops}.`);
+ }
+ if(best.score>=E.mate4)return rated('Mistake',search,`${column(best.index)} forces a win within five drops; ${column(i)} doesn't show that win. The longer result is unknown.`);
+ const gap=best.score-pick.score;
  const grade=gap===0?'Best':gap<=10?'Excellent':gap<=25?'Good':gap<=55?'Inaccuracy':'Mistake';
- return rate(grade,'4-move estimate',`${gap===0?'Tied for the top':`This scores ${gap} ${gap===1?'point':'points'} below the top`} in the short search, which weighs open lines and center control. This is not a solved outcome.`);
+ const lines=E.openLines4(pick.next,i,p),pairs=lines.filter(l=>l.discs>=2).length;
+ const bestPairs=E.openLines4(best.next,best.index,p).filter(l=>l.discs>=2).length;
+ const impact=pick.threats.length?`This threatens a winning drop in ${column(pick.threats[0])}.`:
+  pairs?`Your new disc joins another disc of your color in ${pairs} still-open ${pairs===1?'line':'lines'} of four.`:
+  lines.length?`This disc is part of ${lines.length} unblocked ${lines.length===1?'line':'lines'} of four but doesn't join another disc of yours in any of them yet.`:
+  `Every four-cell line through ${square} is already blocked by the opponent.`;
+ const reply=E.rank4(pick.next,rival,E.depth4-1)[0];
+ const follow=reply?` One strong reply is ${column(reply.index)}.`:'';
+ const comparison=gap?` ${column(best.index)} rates higher${bestPairs>pairs?` and links up ${bestPairs} potential ${bestPairs===1?'line':'lines'} instead`:(best.index%7===3&&i%7!==3)?' and takes the center column':''}.`:' This matches the top estimate.';
+ return rated(grade,'5-drop estimate',`${impact}${comparison}${follow}`);
 }
 
 function rateFleet(b:E.Marks,i:number,rate:MakeRating,sizes:number[],recentHit?:number,mode?:string){
