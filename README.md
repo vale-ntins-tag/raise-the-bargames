@@ -2,6 +2,8 @@
 
 A board-game practice lab with 16 interactive drills. Try a move, see the reply, then rewind to compare alternatives. The five games are Tic-Tac-Toe, Connect Four, Battleship, Reversi, and Nim.
 
+[Play the live demo](https://vale-ntins-tag.github.io/raise-the-bargames/)
+
 ## Try a drill
 
 Start with **Connect Four → Why the middle?** Play column 4, then trace a winning line. Rewind and choose column 1. The bottom-center square is part of seven possible four-in-a-row lines, versus three at the edge.
