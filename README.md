@@ -40,3 +40,9 @@ Ratings use what was known before choosing, not what the bot happened to do next
 Open **Connect Four → Start here** to try the original visual lessons. In **Practice**, pick Gold to go first or Coral to go second. The bot and move ratings search up to five alternating drops, counting the starting move; wins or a full board end a line sooner. A replay shows one line from that search, not necessarily the move the practice bot actually played.
 
 Sharp uses a top-ranked move every turn. Steady uses one on 95% of turns that have a near-tie; Relaxed uses one on 80% of turns that have a close alternative, with a slightly wider score range. If there is no safe alternative in that range, all levels use a top move. They do not deliberately pass up a found win or choose a known losing line over a better move. The percentages describe move selection, not the chance of winning, and the search can miss longer tactics.
+
+### Site language
+
+The header switches between English and Deutsch without restarting the current game, drill or replay. The choice is saved locally in the browser, independently of the game state. The hash routes, icons and game engines are the same for both languages. External reference links still lead to their original resources.
+
+Translate new copy in `de.ts`. Use `msg` (the local alias for `m` from `i18n.ts`) to keep English and German versions together, even for messages stored on earlier board states. Numbered placeholders take dynamic values such as squares, players and counts. Use `useText()` at the render boundary; grade IDs, route IDs and engine inputs stay language-neutral.

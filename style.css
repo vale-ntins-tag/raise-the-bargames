@@ -243,3 +243,12 @@
 .rt-four-preview .rt-four-lesson-body{grid-template-columns:minmax(0,195px) minmax(0,1fr);margin-top:6px}
 .rt-four-preview summary small{margin-left:5px}
 @media(max-width:600px){.rt-four-lesson-body,.rt-four-preview .rt-four-lesson-body{grid-template-columns:minmax(0,1fr);gap:6px}.rt-four-diagram{max-width:280px;margin:0 auto}.rt-four-preview .rt-four-diagram{max-width:195px}}
+
+/* Site language remains reachable on every route. */
+.rt-bar-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap;}
+.rt-language{display:flex;align-items:center;gap:2px;border:1px solid #465571;border-radius:8px;padding:2px;}
+.rt-language button{border:1px solid transparent;background:transparent;border-radius:5px;color:var(--rt-secondary);font:inherit;font-size:12px;font-weight:650;padding:5px 8px;min-height:32px;cursor:pointer;}
+.rt-language button[aria-pressed=true]{background:#d9fc88;color:#11182a;}
+.rt-language button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+@media(max-width:460px){.rt-bar-actions{gap:6px 9px;} .rt-shell .rt-nav-short{display:inline;} .rt-shell .rt-nav-long{display:none;} .rt-language button{font-size:11px;padding:5px 5px;}}
+@media(max-width:365px){.rt-shell .rt-bar{flex-wrap:wrap;} .rt-bar-actions{width:100%;justify-content:space-between;}}
